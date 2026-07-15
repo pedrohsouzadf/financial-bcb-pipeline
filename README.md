@@ -1,278 +1,49 @@
 # Financial BCB Data Pipeline
 
-Pipeline de dados para ingestão, transformação e armazenamento de séries econômicas do Banco Central do Brasil (BCB), utilizando Python, PostgreSQL, MongoDB e Apache Airflow para orquestração.
+Pipeline de dados ETL que ingere séries econômicas públicas do Banco Central do Brasil (SELIC, IPCA), transforma os dados e os carrega em bancos SQL e NoSQL, com orquestração via Apache Airflow.
 
-O projeto demonstra a construção de um pipeline ETL completo, desde a coleta de dados via API até o armazenamento em bancos de dados e orquestração de tarefas.
+## Objetivo
 
----
+Demonstrar, na prática, as etapas de um pipeline de engenharia de dados: extração via API, transformação com Pandas, carga em dois modelos de banco distintos e orquestração de tarefas — habilidades centrais para as áreas de Analytics Engineering e Data/Cloud Engineering.
 
-# Arquitetura do Pipeline
-
-O fluxo de dados segue o modelo ETL:
-
-API Banco Central → Extract → Transform → Load → Orquestração Airflow
+## Arquitetura
 
 ```
-            +---------------------+
-            |  BCB API (SGS)      |
-            +----------+----------+
-                       |
-                       v
-                Extract (Python)
-                       |
-                       v
-               Transform (Pandas)
-                       |
-        +--------------+--------------+
-        |                             |
-        v                             v
-  PostgreSQL (SQL)            MongoDB (NoSQL)
-        |                             |
-        +-------------+---------------+
-                      |
-                      v
-                 Apache Airflow
-               (Orquestração DAG)
+API Banco Central (SGS) -> Extract (Python) -> Transform (Pandas) -> Load (PostgreSQL / MongoDB) -> Orquestração (Airflow)
 ```
 
----
+## Stack
 
-# Tecnologias Utilizadas
+Python / Pandas / SQLAlchemy / Psycopg2 / PostgreSQL / MongoDB / Apache Airflow / Docker / Jupyter Lab
 
-- Python
-- Pandas
-- Requests
-- PostgreSQL
-- MongoDB
-- SQLAlchemy
-- Psycopg2
-- Apache Airflow
-- Docker
-- Jupyter Lab
+## Como executar
 
----
+Passo 1: `git clone` e criação de ambiente virtual (`python3 -m venv .venv`)
+Passo 2: `pip install -r requirements.txt`
+Passo 3: Configurar `.env` com as credenciais de PostgreSQL e MongoDB
+Passo 4: Rodar manualmente com `python src/run_pipeline.py` ou via Airflow (`airflow dags test bcb_financial_pipeline <data>`)
 
-# Fonte de Dados
-
-Os dados são coletados da API pública do Banco Central do Brasil:
-
-https://api.bcb.gov.br/dados/serie/bcdata.sgs
-
-Séries utilizadas neste projeto:
-
-| Série | Código BCB |
-|------|------|
-| SELIC | 11 |
-| IPCA | 433 |
-
----
-
-# Estrutura do Projeto
+## Estrutura
 
 ```
-financial-bcb-pipeline
-
-├── dags
-│   └── bcb_pipeline_dag.py
-│
-├── src
-│   ├── extract.py
-│   ├── transform.py
-│   ├── load_sql.py
-│   └── load_mongo.py
-│
-├── requirements.txt
-├── docker-compose.yml
-└── README.md
+dags/               (DAG do Airflow)
+src/extract.py       (Coleta via API do BCB)
+src/transform.py     (Limpeza e padronização com Pandas)
+src/load_sql.py      (Carga no PostgreSQL)
+src/load_mongo.py    (Carga no MongoDB)
+docker-compose.yml
+requirements.txt
 ```
 
----
+## Roadmap (próximos passos)
 
-# Descrição dos Módulos
+• Deploy em ambiente cloud (AWS): substituir o Airflow local por MWAA ou orquestrar via Step Functions/Lambda
+• Armazenamento bruto em S3 (data lake) antes da carga estruturada
+• Ingestão incremental e monitoramento de falhas
+• Dashboard analítico consumindo os dados carregados (Power BI)
 
-## extract.py
+## Sobre este projeto
 
-Responsável pela extração dos dados da API do Banco Central.
+Desenvolvido para estudo e portfólio em Engenharia de Dados, como parte da minha transição para uma carreira de BI/Dados + Cloud Computing (AWS). Atualmente estudando para o AWS Certified Solutions Architect – Associate (SAA-C03) e AWS Certified Data Engineer – Associate (DEA-C01).
 
-Principais etapas:
-
-- chamada HTTP para API
-- conversão da resposta JSON para DataFrame
-- padronização inicial das colunas
-
----
-
-## transform.py
-
-Responsável pela limpeza e transformação dos dados utilizando Pandas.
-
-Principais transformações:
-
-- conversão de datas
-- conversão de valores para numérico
-- remoção de registros nulos
-- remoção de duplicados
-
----
-
-## load_sql.py
-
-Responsável pela carga dos dados no banco PostgreSQL utilizando SQLAlchemy.
-
-Fluxo:
-
-1. conexão com banco via variáveis de ambiente
-2. criação automática da tabela (caso não exista)
-3. inserção dos dados utilizando `to_sql`
-
----
-
-## load_mongo.py
-
-Responsável pela carga dos dados no MongoDB.
-
-Fluxo:
-
-1. conexão com MongoDB via URI
-2. conversão do DataFrame para lista de documentos
-3. inserção dos registros na coleção
-
----
-
-## bcb_pipeline_dag.py
-
-Define o DAG do Airflow responsável pela orquestração do pipeline.
-
----
-
-# Orquestração com Airflow
-
-O pipeline é executado através de um DAG com as seguintes tarefas:
-
-```
-extract_task >> transform_task >> [load_sql_task, load_mongo_task]
-```
-
-Etapas do pipeline:
-
-### Extract
-Coleta dados da API do Banco Central.
-
-### Transform
-Realiza limpeza e padronização dos dados.
-
-### Load SQL
-Armazena os dados estruturados no PostgreSQL.
-
-### Load Mongo
-Armazena os dados no MongoDB em formato de documentos.
-
----
-
-# Executando o Projeto
-
-## 1. Clonar o repositório
-
-```
-git clone https://github.com/seu-usuario/financial-bcb-pipeline.git
-cd financial-bcb-pipeline
-```
-
----
-
-## 2. Criar ambiente virtual
-
-```
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
----
-
-## 3. Instalar dependências
-
-```
-pip install -r requirements.txt
-```
-
----
-
-## 4. Configurar variáveis de ambiente
-
-Criar arquivo `.env`:
-
-```
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres
-POSTGRES_HOST=localhost
-POSTGRES_PORT=5432
-POSTGRES_DB=financial_db
-
-MONGO_URI=mongodb://localhost:27017
-MONGO_DB=financial_data
-MONGO_COLLECTION=bcb_series
-```
-
----
-
-## 5. Executar pipeline manualmente
-
-```
-python src/run_pipeline.py
-```
-
----
-
-## 6. Executar via Airflow
-
-Testar o DAG:
-
-```
-airflow dags test bcb_financial_pipeline 2024-12-31
-```
-
----
-
-# Exemplo de Dados
-
-Após transformação os dados possuem a estrutura:
-
-| data | valor | serie |
-|-----|------|------|
-| 2024-01-01 | 11.75 | selic |
-| 2024-02-01 | 11.75 | selic |
-| 2024-03-01 | 11.25 | selic |
-| 2024-01-01 | 0.42 | ipca |
-
----
-
-# Objetivo do Projeto
-
-Este projeto foi desenvolvido para demonstrar habilidades em:
-
-- Engenharia de dados
-- Construção de pipelines ETL
-- Integração com APIs
-- Manipulação de dados com Pandas
-- Orquestração de pipelines com Airflow
-- Integração com bancos SQL e NoSQL
-
----
-
-# Possíveis Melhorias Futuras
-
-- ingestão incremental de dados
-- versionamento de dados
-- monitoramento de pipelines
-- alertas de falha
-- deploy em ambiente cloud
-- armazenamento em Data Lake
-- criação de dashboard analítico
-
----
-
-# Autor
-
-Pedro Henrique
-
-Projeto desenvolvido para estudo e portfólio em Engenharia de Dados e Ciência de Dados.
+**Autor:** Pedro Henrique
